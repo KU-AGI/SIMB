@@ -1,2 +1,81 @@
 # SIMB
-Official repository of "SIMB: Self-Improving Cross-Modal Distillation via a Mixture of Bridges without Forgetting"
+
+Official inference code for **SIMB: Self-Improving Cross-Modal Distillation via a Mixture of Bridges without Forgetting** (CVPR 2027).
+
+SIMB adds speech to a vision-language model without changing it: a frozen Janus-Pro-7B (VL expert) runs side by side with a speech expert (the first 30 layers of Qwen2.5-3B over 12.5 Hz DualCodec tokens) in a Mixture-of-Transformers. In every layer the two experts read each other's keys/values through pathway-specific bridges, B(H) = WH + MLP(WH) with W frozen and the MLP trained, which gives speech-to-image generation (S2I), image-to-speech (I2S) and spoken visual question answering ((I+S)2T) while the VL expert stays bit-identical to Janus-Pro-7B.
+
+## Installation
+
+```bash
+git clone https://github.com/KU-AGI/SIMB.git
+cd SIMB
+pip install -r requirements.txt
+pip install -e .
+```
+
+Tested with Python 3.11, CUDA 12.6 and the pinned versions in `requirements.txt`, on one A100 80GB. Inference needs about 26 GB of GPU memory (bf16).
+
+## Weights
+
+Everything needed for inference (SIMB model, Janus-Pro tokenizer and image decoder, DualCodec speech codec with its w2v-BERT 2.0 encoder) is in one Hugging Face repo, [`KU-AGI/SIMB`](https://huggingface.co/KU-AGI/SIMB) (about 24 GB). It is downloaded on first use; no other model is fetched. To use a local copy:
+
+```bash
+huggingface-cli download KU-AGI/SIMB --local-dir SIMB-weights
+python examples/s2i.py --weights SIMB-weights
+```
+
+## Usage
+
+All commands run from the repository root. Each example loads the model (`--weights`, default `KU-AGI/SIMB`), runs one sample from `assets/`, and is deterministic for a given `--seed`.
+
+**Speech-to-image**: `assets/prompt.wav` says "a photo of a red apple and a blue cup".
+
+```bash
+python examples/s2i.py --speech assets/prompt.wav --out s2i.png
+```
+
+Writes `s2i.png` (384x384): a red apple next to a blue cup.
+
+**Image-to-speech**: `assets/image.jpg` is a historical photo of two horses plowing a field.
+
+```bash
+python examples/i2s.py --image assets/image.jpg --out i2s.wav --seed 5
+```
+
+Writes `i2s.wav` (24 kHz, about 3 s), a short spoken caption that Whisper transcribes as "two horses in front of a bean hill hill top of a mountain". Direct image-to-speech captions are short and can contain misarticulated words; other seeds give other captions.
+
+**Spoken visual question answering**: `assets/question.wav` asks "How many horses are in this picture?".
+
+```bash
+python examples/speech_vqa.py --image assets/image.jpg --speech assets/question.wav
+python examples/speech_vqa.py --image assets/image.jpg --speech assets/question.wav \
+    --options "A. One\nB. Two\nC. Three\nD. Four\nAnswer with the option's letter from the given choices directly."
+```
+
+Prints `2` for the free-form question and `B` with the multiple-choice options.
+
+**Python API**
+
+```python
+from PIL import Image
+from simb import SIMB
+
+model = SIMB.from_pretrained("KU-AGI/SIMB")
+image, image_tokens = model.generate_image("assets/prompt.wav", seed=0)
+wav, semantic, acoustic = model.generate_speech(Image.open("assets/image.jpg"), seed=0)   # 24 kHz
+answer = model.answer(Image.open("assets/image.jpg"), "assets/question.wav")
+```
+
+Decoding settings (the ones used for the paper, defaults in `config.json`): S2I samples 576 image tokens with classifier-free guidance scale 3 (the unconditional branch uses a learned null speech condition), temperature 0.3 and top-k 30; I2S samples 8 delay-pattern codebooks for 240 frames (20 s, trailing silence is trimmed by the example) with temperature 0.8 and top-k 30; text answers are greedy (up to 16 tokens). Input speech is edge-trimmed and encoded to DualCodec semantic tokens on a 240-frame grid.
+
+## Licenses
+
+The code in this repository is released under the MIT License. `simb/janus.py` is adapted from [Janus](https://github.com/deepseek-ai/Janus) (MIT) and timm (Apache-2.0), and `simb/codec.py` from [DualCodec](https://github.com/jiaqili3/DualCodec) (MIT) and [Descript Audio Codec](https://github.com/descriptinc/descript-audio-codec) (MIT).
+
+The weights include or are derived from third-party models, each under its own license (copies are in `licenses/` of the weights repo):
+
+- **Janus-Pro-7B**: [DeepSeek License Agreement](https://github.com/deepseek-ai/Janus/blob/main/LICENSE-MODEL), including its use-based restrictions.
+- **Qwen2.5-3B** (initialization of the speech expert): [Qwen Research License Agreement](https://huggingface.co/Qwen/Qwen2.5-3B/blob/main/LICENSE), research and evaluation use only. Built with Qwen.
+- **DualCodec** ([amphion/dualcodec](https://huggingface.co/amphion/dualcodec)) and **w2v-BERT 2.0** ([facebook/w2v-bert-2.0](https://huggingface.co/facebook/w2v-bert-2.0), MIT).
+
+Sample assets: `assets/image.jpg` is MS-COCO val2017 image 560880 from the Flickr Commons ("no known copyright restrictions"); the sample speech files were synthesized by the authors with SIMB.

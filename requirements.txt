@@ -1,0 +1,11 @@
+torch==2.11.0
+torchaudio==2.11.0
+torchvision==0.26.0
+torchcodec==0.13.0
+transformers==4.42.0
+tokenizers==0.19.1
+safetensors==0.7.0
+huggingface-hub==0.25.0
+einops==0.8.2
+numpy==1.26.4
+pillow==12.3.0
