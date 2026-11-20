@@ -6,7 +6,7 @@ from PIL import Image
 from simb import SIMB
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--image", default="assets/image.jpg")
+ap.add_argument("--image", default="assets/vqa_image.jpg")
 ap.add_argument("--speech", default="assets/question.wav", help="spoken question")
 ap.add_argument("--options", default=None,
                 help='optional text after the spoken question, e.g. "A. One\\nB. Two\\nAnswer with the option\'s letter '
