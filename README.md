@@ -9,9 +9,12 @@ SIMB adds speech to a vision-language model without changing it: a frozen Janus-
 ```bash
 git clone https://github.com/KU-AGI/SIMB.git
 cd SIMB
+pip install torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu126
 pip install -r requirements.txt
 pip install -e .
 ```
+
+The first line installs the CUDA 12.6 build of PyTorch. The default PyPI wheel of torch 2.11 is built for CUDA 13 and fails on older drivers with "The NVIDIA driver on your system is too old". For another CUDA version, change `cu126` in the URL (for example `cu128`).
 
 Tested with Python 3.11, CUDA 12.6 and the pinned versions in `requirements.txt`, on one A100 80GB. Inference needs about 26 GB of GPU memory (bf16).
 
