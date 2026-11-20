@@ -1,6 +1,6 @@
 # SIMB
 
-Official inference code for **SIMB: Self-Improving Cross-Modal Distillation via a Mixture of Bridges without Forgetting** (CVPR 2027).
+Official inference code for **SIMB: Self-Improving Cross-Modal Distillation via a Mixture of Bridges without Forgetting**.
 
 SIMB adds speech to a vision-language model without changing it: a frozen Janus-Pro-7B (VL expert) runs side by side with a speech expert (the first 30 layers of Qwen2.5-3B over 12.5 Hz DualCodec tokens) in a Mixture-of-Transformers. In every layer the two experts read each other's keys/values through pathway-specific bridges, B(H) = WH + MLP(WH) with W frozen and the MLP trained, which gives speech-to-image generation (S2I), image-to-speech (I2S) and spoken visual question answering ((I+S)2T) while the VL expert stays bit-identical to Janus-Pro-7B.
 
